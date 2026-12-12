@@ -1,0 +1,92 @@
+<?php
+/**
+ * Pembaruan tema dari server sendiri, bukan dari wordpress.org.
+ *
+ * WordPress membaca berkas manifes JSON di alamat pembaruan, membandingkan versinya dengan Version di style.css,
+ * lalu menampilkan "Pembaruan tersedia" di Dasbor > Pembaruan dan Tampilan > Tema seperti tema biasa.
+ *
+ * Alamat manifes (pilih salah satu, yang pertama menang):
+ *   1. define( 'APU_UPDATE_URL', 'https://…/update.json' ); di wp-config.php
+ *   2. baris "Update URI: https://…/update.json" di style.css
+ * Tanpa alamat, pengecekan mati.
+ *
+ * Isi manifes: {"version":"1.2.0","package":"https://…/apunisa-1.2.0.zip","url":"https://…/catatan-rilis",
+ *               "requires":"6.4","requires_php":"7.4","tested":"7.0"}
+ * ZIP dan manifes dibuat dengan bin/build-theme.sh di folder utama proyek. Keduanya boleh diunggah ke mana saja
+ * yang bisa diunduh tanpa login: rilis GitHub, folder di server prodi, atau hosting statis.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/** Alamat manifes pembaruan, kosong bila belum dipasang. */
+function apu_update_url() {
+	$url = defined( 'APU_UPDATE_URL' ) ? APU_UPDATE_URL : wp_get_theme( get_template() )->get( 'UpdateURI' );
+	return preg_match( '#^https?://#i', (string) $url ) ? $url : '';
+}
+
+/** Manifes dari server, disimpan 6 jam (1 jam bila gagal). "Periksa lagi" di Dasbor > Pembaruan memaksa ambil ulang. */
+function apu_update_manifest() {
+	static $data = null;
+	$url = apu_update_url();
+	if ( ! $url ) {
+		return array();
+	}
+	if ( null !== $data ) {
+		return $data;
+	}
+	$key   = 'apu_update_' . md5( $url );
+	$force = isset( $_GET['force-check'] ); // phpcs:ignore WordPress.Security.NonceVerification -- hanya membaca, tidak mengubah apa pun.
+	$data  = $force ? false : get_site_transient( $key );
+	if ( false === $data ) {
+		$res  = wp_remote_get( $url, array( 'timeout' => 8, 'headers' => array( 'Accept' => 'application/json' ) ) );
+		$json = is_wp_error( $res ) || 200 !== wp_remote_retrieve_response_code( $res ) ? null : json_decode( wp_remote_retrieve_body( $res ), true );
+		$data = is_array( $json ) && ! empty( $json['version'] ) && ! empty( $json['package'] ) ? $json : array();
+		set_site_transient( $key, $data, $data ? 6 * HOUR_IN_SECONDS : HOUR_IN_SECONDS );
+	}
+	return $data;
+}
+
+/** Masukkan versi baru ke daftar pembaruan tema WordPress. */
+add_filter( 'pre_set_site_transient_update_themes', function ( $updates ) {
+	$m = apu_update_manifest();
+	if ( ! $m || ! is_object( $updates ) ) {
+		return $updates;
+	}
+	$slug = get_template();
+	$item = array(
+		'theme'        => $slug,
+		'new_version'  => (string) $m['version'],
+		'url'          => isset( $m['url'] ) ? esc_url_raw( $m['url'] ) : '',
+		'package'      => esc_url_raw( $m['package'] ),
+		'requires'     => isset( $m['requires'] ) ? (string) $m['requires'] : '',
+		'requires_php' => isset( $m['requires_php'] ) ? (string) $m['requires_php'] : '',
+		'tested'       => isset( $m['tested'] ) ? (string) $m['tested'] : '',
+	);
+	$newer = version_compare( $item['new_version'], wp_get_theme( $slug )->get( 'Version' ), '>' );
+	unset( $updates->response[ $slug ], $updates->no_update[ $slug ] ); // tema senama di wordpress.org tidak boleh menimpa
+	if ( $newer ) {
+		$updates->response[ $slug ] = $item;
+	} else {
+		$updates->no_update[ $slug ] = $item;
+	}
+	return $updates;
+} );
+
+/**
+ * Folder di dalam ZIP selalu dipasang sebagai folder tema yang sama (apunisa), meski ZIP-nya dari GitHub
+ * bernama "apunisa-1.2.0" atau "repo-main". Tanpa ini pengaturan Sesuaikan bisa hilang karena nama tema berubah.
+ */
+add_filter( 'upgrader_source_selection', function ( $source, $remote, $upgrader, $extra ) {
+	global $wp_filesystem;
+	if ( empty( $extra['theme'] ) || get_template() !== $extra['theme'] || ! $wp_filesystem ) {
+		return $source;
+	}
+	if ( ! $wp_filesystem->exists( trailingslashit( $source ) . 'style.css' ) ) {
+		return new WP_Error( 'apu_update_zip', 'Paket pembaruan tidak berisi style.css di folder utamanya. Buat ZIP dengan bin/build-theme.sh.' );
+	}
+	$want = trailingslashit( $remote ) . $extra['theme'] . '/';
+	if ( untrailingslashit( $source ) === untrailingslashit( $want ) ) {
+		return $source;
+	}
+	return $wp_filesystem->move( $source, $want, true ) ? $want : new WP_Error( 'apu_update_rename', 'Folder tema di dalam paket tidak bisa diganti namanya.' );
+}, 10, 4 );

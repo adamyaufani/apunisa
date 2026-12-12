@@ -1,0 +1,46 @@
+# Rilis tema AP UNISA. Berjalan di repo GitHub khusus tema (isinya folder tema ini, dikirim dengan
+# bin/release-theme.sh dari repo proyek). Setiap tag vX.Y.Z membuat Rilis berisi:
+#   apunisa-X.Y.Z.zip  paket tema (folder apunisa/)
+#   update.json        manifes yang dibaca inc/update.php di situs
+# Situs membaca https://github.com/<pemilik>/<repo>/releases/latest/download/update.json
+name: Rilis tema
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cek tag sama dengan Version di style.css
+        run: |
+          VER=$(sed -n 's/^Version: *//p' style.css | sed -n 1p | tr -d '\r')
+          if [ "v$VER" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME tidak sama dengan Version $VER di style.css"; exit 1
+          fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+      - name: Buat ZIP dan update.json
+        run: |
+          hdr() { sed -n "s/^$1: *//p" style.css | sed -n 1p | tr -d '\r'; }
+          mkdir -p /tmp/paket/apunisa dist
+          git archive HEAD | tar -x -C /tmp/paket/apunisa
+          rm -rf /tmp/paket/apunisa/.github
+          (cd /tmp/paket && zip -rqX "$GITHUB_WORKSPACE/dist/apunisa-$VER.zip" apunisa)
+          REPO="https://github.com/$GITHUB_REPOSITORY"
+          cat > dist/update.json <<JSON
+          {
+            "version": "$VER",
+            "package": "$REPO/releases/download/$GITHUB_REF_NAME/apunisa-$VER.zip",
+            "url": "$REPO/releases/tag/$GITHUB_REF_NAME",
+            "requires": "$(hdr 'Requires at least')",
+            "requires_php": "$(hdr 'Requires PHP')",
+            "tested": "$(hdr 'Tested up to')"
+          }
+          JSON
+          cat dist/update.json
+      - name: Terbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Versi $VER" --generate-notes

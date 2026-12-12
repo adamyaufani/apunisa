@@ -29,6 +29,7 @@ function apu_schema() {
 			'brand_sub'   => array( 'Keterangan di bawah nama', 'text', 'Program Sarjana' ),
 			'logo'        => array( 'Logo untuk latar terang', 'image', 'logo-unisa-navy.png' ),
 			'logo_putih'  => array( 'Logo untuk latar gelap (footer)', 'image', 'logo-unisa-putih.png' ),
+			'share_img'   => array( 'Gambar saat dibagikan di WhatsApp, Facebook, X (1200x630 px, di bawah 300 KB)', 'image', 'share.jpg' ),
 			'meta_desc'   => array( 'Deskripsi situs untuk Google (maks. 160 karakter)', 'textarea', "Program Studi S1 Administrasi Publik Universitas 'Aisyiyah Yogyakarta. Terakreditasi Baik Sekali, kekhasan kebijakan kesehatan, jalur Reguler dan RPL." ),
 			'pmb_label'   => array( 'Teks tombol pendaftaran', 'text', 'Daftar sekarang' ),
 			'pmb_url'     => array( 'Tautan situs PMB (dibuka dari halaman Pendaftaran)', 'url', 'https://pmb.unisayogya.ac.id' ),

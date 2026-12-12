@@ -22,6 +22,7 @@ while ( have_posts() ) :
     <?php if ( $done ) : ?><p class="event-done">Event ini sudah selesai.</p><?php endif; ?>
     <dl><?php foreach ( $rows as $label => $v ) : ?><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo esc_html( $v ); ?></dd><?php endforeach; ?></dl>
     <?php if ( ! $done ) { apu_button( apu_meta( 'tombol' ) ? apu_meta( 'tombol' ) : 'Daftar event', apu_meta( 'daftar' ) ); } ?>
+    <?php get_template_part( 'template-parts/share' ); ?>
   </aside>
 </div>
 	<?php

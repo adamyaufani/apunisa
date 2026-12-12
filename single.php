@@ -21,7 +21,7 @@ while ( have_posts() ) :
   </div>
   <div class="wrap entry-foot">
     <?php the_tags( '<p class="meta">Tag: ', ', ', '</p>' ); ?>
-    <a class="btn btn-line" href="https://wa.me/?text=<?php echo rawurlencode( html_entity_decode( get_the_title(), ENT_QUOTES, 'UTF-8' ) . ' ' . get_permalink() ); ?>">Bagikan lewat WhatsApp</a>
+    <?php get_template_part( 'template-parts/share' ); ?>
   </div>
   <?php if ( comments_open() || get_comments_number() ) { comments_template(); } ?>
 </article>

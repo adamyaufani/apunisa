@@ -72,8 +72,27 @@ function apu_seo_desc() {
 }
 
 function apu_seo_image() {
-	$img = is_singular() && ! is_front_page() ? get_the_post_thumbnail_url( get_queried_object_id(), 'large' ) : '';
-	return $img ? $img : get_template_directory_uri() . '/assets/img/hero-desatech.jpg';
+	return apu_seo_image_data()[0];
+}
+
+/**
+ * Gambar kartu share: [url, lebar, tinggi, alt]. Gambar unggulan tulisan, atau gambar share di Sesuaikan.
+ * Lebar dan tinggi ditulis supaya WhatsApp dan Facebook langsung menampilkan thumbnail pada share pertama.
+ */
+function apu_seo_image_data() {
+	$id    = get_queried_object_id();
+	$thumb = is_singular() && ! is_front_page() ? get_post_thumbnail_id( $id ) : 0;
+	$src   = $thumb ? wp_get_attachment_image_src( $thumb, 'large' ) : false;
+	if ( $src ) {
+		$alt = get_post_meta( $thumb, '_wp_attachment_image_alt', true );
+		return array( $src[0], $src[1], $src[2], $alt ? $alt : wp_strip_all_tags( get_the_title( $id ) ) );
+	}
+	$own = (int) apu( 'share_img' );
+	$src = $own ? wp_get_attachment_image_src( $own, 'full' ) : false;
+	if ( $src ) {
+		return array( $src[0], $src[1], $src[2], get_bloginfo( 'name' ) );
+	}
+	return array( get_template_directory_uri() . '/assets/img/share.jpg', 1200, 630, get_bloginfo( 'name' ) );
 }
 
 /** Meta dasar dan Open Graph. */
@@ -84,13 +103,17 @@ add_action( 'wp_head', function () {
 	$id   = get_queried_object_id();
 	$desc = apu_seo_desc();
 	$url  = apu_seo_url();
+	$img  = apu_seo_image_data();
 	$meta = array(
 		'og:locale'      => 'id_ID',
 		'og:site_name'   => get_bloginfo( 'name' ),
 		'og:title'       => wp_get_document_title(),
 		'og:description' => $desc,
 		'og:url'         => $url,
-		'og:image'       => apu_seo_image(),
+		'og:image'       => $img[0],
+		'og:image:width'  => $img[1],
+		'og:image:height' => $img[2],
+		'og:image:alt'    => $img[3],
 		'og:type'        => is_singular( 'post' ) ? 'article' : ( is_singular( 'apu_dosen' ) ? 'profile' : 'website' ),
 	);
 	if ( is_singular( 'post' ) ) {

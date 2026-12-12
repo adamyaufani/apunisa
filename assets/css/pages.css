@@ -114,6 +114,13 @@ figcaption{font-size:14px;color:var(--muted)}
 .entry::after{content:"";display:block;clear:both}
 .entry-foot{max-width:760px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding-bottom:88px}
 .entry+.entry-foot{margin-top:-24px}
+/* Tombol bagikan (template-parts/share.php): ikon biru bergaris, terisi biru saat hover */
+.share{display:flex;align-items:center;gap:14px}
+.share-label{margin:0;font-weight:700;font-size:15px}
+.share ul{display:flex;gap:8px;margin:0;padding:0;list-style:none}
+.share a{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--blue);transition:background .2s,color .2s,border-color .2s}
+.share a:hover,.share a:focus-visible{background:var(--blue);border-color:var(--blue);color:#fff}
+.event-box .share{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
 .page-links{display:flex;gap:10px}
 
 /* Profil dosen */
