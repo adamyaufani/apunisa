@@ -56,6 +56,38 @@ function apu_guide_page() {
 	echo '</form></div>';
 }
 
+/**
+ * Isi berkas untuk konten awal. Gambar yang hanya dipakai seed ada di seed/img/ dan tidak ikut ZIP rilis
+ * (supaya paket kecil), jadi di server yang dipasang dari ZIP gambar itu diunduh dari repo GitHub tema
+ * (alamatnya dari Update URI), pada tag versi yang terpasang lalu branch main.
+ */
+function apu_seed_file( $file ) {
+	$file = ltrim( str_replace( '\\', '/', $file ), '/' );
+	if ( '' === $file || false !== strpos( $file, '..' ) && 0 !== strpos( $file, '../dokumen/' ) ) {
+		return '';
+	}
+	foreach ( array( 'seed/img/', 'assets/img/' ) as $dir ) {
+		$path = get_template_directory() . "/$dir$file";
+		if ( is_file( $path ) ) {
+			return (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+	}
+	if ( ! preg_match( '#^https://github\.com/([\w.-]+)/([\w.-]+)/#', (string) apu_update_url(), $m ) ) {
+		return '';
+	}
+	$paths = 0 === strpos( $file, '../' ) ? array( 'assets/' . substr( $file, 3 ) ) : array( "seed/img/$file", "assets/img/$file" ); // assets/img: rilis lama
+	$refs  = array_unique( array( 'v' . wp_get_theme( get_template() )->get( 'Version' ), 'main' ) );
+	foreach ( $refs as $ref ) {
+		foreach ( $paths as $path ) {
+			$res = wp_safe_remote_get( "https://raw.githubusercontent.com/$m[1]/$m[2]/$ref/" . implode( '/', array_map( 'rawurlencode', explode( '/', $path ) ) ), array( 'timeout' => 20, 'limit_response_size' => 8 * MB_IN_BYTES ) );
+			if ( ! is_wp_error( $res ) && 200 === wp_remote_retrieve_response_code( $res ) ) {
+				return (string) wp_remote_retrieve_body( $res );
+			}
+		}
+	}
+	return '';
+}
+
 /** Salin gambar tema ke Pustaka Media, satu kali per berkas. */
 function apu_seed_image( $file, $title ) {
 	$old = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'meta_key' => '_apu_asset', 'meta_value' => $file, 'posts_per_page' => 1, 'fields' => 'ids' ) );
@@ -63,7 +95,8 @@ function apu_seed_image( $file, $title ) {
 		return $old[0];
 	}
 	require_once ABSPATH . 'wp-admin/includes/image.php';
-	$up = wp_upload_bits( basename( $file ), null, file_get_contents( get_template_directory() . "/assets/img/$file" ) ); // phpcs:ignore
+	$bytes = apu_seed_file( $file );
+	$up    = '' === $bytes ? array( 'error' => 'kosong' ) : wp_upload_bits( basename( $file ), null, $bytes );
 	if ( ! empty( $up['error'] ) ) {
 		return 0;
 	}

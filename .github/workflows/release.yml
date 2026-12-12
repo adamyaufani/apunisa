@@ -26,7 +26,7 @@ jobs:
           hdr() { sed -n "s/^$1: *//p" style.css | sed -n 1p | tr -d '\r'; }
           mkdir -p /tmp/paket/apunisa dist
           git archive HEAD | tar -x -C /tmp/paket/apunisa
-          rm -rf /tmp/paket/apunisa/.github
+          rm -rf /tmp/paket/apunisa/.github /tmp/paket/apunisa/seed  # seed/: gambar konten awal, diunduh dari GitHub saat seed
           (cd /tmp/paket && zip -rqX "$GITHUB_WORKSPACE/dist/apunisa-$VER.zip" apunisa)
           REPO="https://github.com/$GITHUB_REPOSITORY"
           cat > dist/update.json <<JSON
