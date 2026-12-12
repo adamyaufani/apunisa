@@ -51,7 +51,7 @@ function apu_seo_url() {
 function apu_seo_desc() {
 	$id = get_queried_object_id();
 	$d  = '';
-	if ( is_singular( 'apu_dosen' ) ) {
+	if ( is_singular( 'apu_dosen' ) && ! post_password_required( $id ) ) {
 		$role  = apu_meta( 'jabatan', $id ) ? apu_meta( 'jabatan', $id ) : apu_meta( 'fungsional', $id );
 		$d     = get_the_title( $id ) . ( $role ? ", $role" : '' ) . '. Dosen ' . get_bloginfo( 'name' ) . '.';
 		$field = apu_meta( 'bidang', $id );
@@ -81,7 +81,7 @@ function apu_seo_image() {
  */
 function apu_seo_image_data() {
 	$id    = get_queried_object_id();
-	$thumb = is_singular() && ! is_front_page() ? get_post_thumbnail_id( $id ) : 0;
+	$thumb = is_singular() && ! is_front_page() && ! post_password_required( $id ) ? get_post_thumbnail_id( $id ) : 0;
 	$src   = $thumb ? wp_get_attachment_image_src( $thumb, 'large' ) : false;
 	if ( $src ) {
 		$alt = get_post_meta( $thumb, '_wp_attachment_image_alt', true );
@@ -332,7 +332,7 @@ add_action( 'wp_head', function () {
 		return;
 	}
 	// JSON_HEX_TAG mencegah teks berisi "</script>" menutup tag lebih awal.
-	echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@graph' => apu_schema_graph() ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
+	echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@graph' => apu_schema_graph() ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_APOS ) . "</script>\n";
 }, 20 );
 
 /* ---------- Ikon situs ---------- */

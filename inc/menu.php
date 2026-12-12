@@ -14,8 +14,8 @@ const APU_MEGA_MIN = 3;
 /** Keterangan pendek item menu. */
 function apu_menu_desc( $item ) {
 	$d = trim( (string) $item->description );
-	if ( ! $d && 'post_type' === $item->type ) {
-		$d = get_post_field( 'post_excerpt', $item->object_id );
+	if ( ! $d && 'post_type' === $item->type && ! post_password_required( (int) $item->object_id ) ) {
+		$d = get_the_excerpt( (int) $item->object_id );
 	} elseif ( ! $d && 'taxonomy' === $item->type ) {
 		$d = term_description( (int) $item->object_id );
 	}

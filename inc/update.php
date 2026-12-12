@@ -18,10 +18,40 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/** Hanya URL HTTPS tanpa kredensial yang boleh dipakai dalam rantai pembaruan. */
+function apu_update_https_url( $url ) {
+	if ( ! is_string( $url ) || preg_match( '/[\x00-\x1F\x7F]/', $url ) ) {
+		return '';
+	}
+	$url   = esc_url_raw( trim( $url ), array( 'https' ) );
+	$parts = $url ? wp_parse_url( $url ) : false;
+	return is_array( $parts ) && ! empty( $parts['host'] ) && empty( $parts['user'] ) && empty( $parts['pass'] ) && 'https' === strtolower( $parts['scheme'] ?? '' ) ? $url : '';
+}
+
 /** Alamat manifes pembaruan, kosong bila belum dipasang. */
 function apu_update_url() {
 	$url = defined( 'APU_UPDATE_URL' ) ? APU_UPDATE_URL : wp_get_theme( get_template() )->get( 'UpdateURI' );
-	return preg_match( '#^https?://#i', (string) $url ) ? $url : '';
+	return apu_update_https_url( $url );
+}
+
+/** Validasi ulang respons maupun cache lama sebelum datanya dipakai WordPress. */
+function apu_update_valid_manifest( $json ) {
+	if ( ! is_array( $json ) ) {
+		return array();
+	}
+	$package = isset( $json['package'] ) ? apu_update_https_url( $json['package'] ) : '';
+	$version = isset( $json['version'] ) && is_string( $json['version'] ) ? trim( $json['version'] ) : '';
+	if ( ! $package || ! $version || strlen( $version ) > 50 ) {
+		return array();
+	}
+	return array(
+		'version'      => $version,
+		'package'      => $package,
+		'url'          => isset( $json['url'] ) ? apu_update_https_url( $json['url'] ) : '',
+		'requires'     => isset( $json['requires'] ) && is_scalar( $json['requires'] ) ? (string) $json['requires'] : '',
+		'requires_php' => isset( $json['requires_php'] ) && is_scalar( $json['requires_php'] ) ? (string) $json['requires_php'] : '',
+		'tested'       => isset( $json['tested'] ) && is_scalar( $json['tested'] ) ? (string) $json['tested'] : '',
+	);
 }
 
 /** Manifes dari server, disimpan 6 jam (1 jam bila gagal). "Periksa lagi" di Dasbor > Pembaruan memaksa ambil ulang. */
@@ -35,13 +65,20 @@ function apu_update_manifest() {
 		return $data;
 	}
 	$key   = 'apu_update_' . md5( $url );
-	$force = isset( $_GET['force-check'] ); // phpcs:ignore WordPress.Security.NonceVerification -- hanya membaca, tidak mengubah apa pun.
+	$force = isset( $_GET['force-check'] ) && current_user_can( 'update_themes' ); // phpcs:ignore WordPress.Security.NonceVerification -- hanya memicu pembacaan ulang oleh admin.
 	$data  = $force ? false : get_site_transient( $key );
 	if ( false === $data ) {
-		$res  = wp_remote_get( $url, array( 'timeout' => 8, 'headers' => array( 'Accept' => 'application/json' ) ) );
-		$json = is_wp_error( $res ) || 200 !== wp_remote_retrieve_response_code( $res ) ? null : json_decode( wp_remote_retrieve_body( $res ), true );
-		$data = is_array( $json ) && ! empty( $json['version'] ) && ! empty( $json['package'] ) ? $json : array();
+		$res = wp_safe_remote_get( $url, array(
+			'timeout'             => 8,
+			'redirection'         => 3,
+			'limit_response_size' => 131072,
+			'headers'             => array( 'Accept' => 'application/json' ),
+		) );
+		$json = is_wp_error( $res ) || 200 !== wp_remote_retrieve_response_code( $res ) ? null : json_decode( wp_remote_retrieve_body( $res ), true, 32 );
+		$data = apu_update_valid_manifest( $json );
 		set_site_transient( $key, $data, $data ? 6 * HOUR_IN_SECONDS : HOUR_IN_SECONDS );
+	} else {
+		$data = apu_update_valid_manifest( $data );
 	}
 	return $data;
 }
