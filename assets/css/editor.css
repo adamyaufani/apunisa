@@ -1,0 +1,8 @@
+/* Tampilan di dalam editor, agar mirip halaman jadi. */
+body{font-family:"Open Sauce Sans",sans-serif;font-size:18px;line-height:1.75;color:#121a2e}
+h1,h2,h3,h4{font-family:"Open Sauce Sans",sans-serif;color:#121a2e;line-height:1.25;letter-spacing:-.02em;font-weight:700}
+h2{font-size:32px}h3{font-size:22px}h4{font-size:18px}
+a{color:#1875b6}
+img{border-radius:12px}
+blockquote{margin-inline:0;padding:24px 28px;background:#f0f8ff;border:0;border-radius:12px;font-weight:700}
+.wp-block-button__link{border-radius:8px;background:#1875b6;color:#fff;font-weight:700}

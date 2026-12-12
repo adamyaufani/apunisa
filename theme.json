@@ -1,0 +1,29 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": { "contentSize": "720px", "wideSize": "960px" },
+    "color": {
+      "defaultPalette": false,
+      "defaultGradients": false,
+      "palette": [
+        { "slug": "navy", "name": "Navy", "color": "#0b2350" },
+        { "slug": "biru", "name": "Biru", "color": "#1d5fd1" },
+        { "slug": "langit", "name": "Biru langit", "color": "#86d2ff" },
+        { "slug": "biru-terang", "name": "Biru terang", "color": "#1875b6" },
+        { "slug": "toska", "name": "Toska", "color": "#86e6da" },
+        { "slug": "lembut", "name": "Abu lembut", "color": "#f6f7fa" },
+        { "slug": "putih", "name": "Putih", "color": "#ffffff" }
+      ]
+    },
+    "typography": {
+      "customFontSize": false,
+      "fontSizes": [
+        { "slug": "kecil", "name": "Kecil", "size": "15px" },
+        { "slug": "normal", "name": "Normal", "size": "18px" },
+        { "slug": "besar", "name": "Besar", "size": "24px" }
+      ]
+    }
+  }
+}
