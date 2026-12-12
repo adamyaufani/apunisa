@@ -85,6 +85,11 @@ function apu_update_manifest() {
 
 /** Masukkan versi baru ke daftar pembaruan tema WordPress. */
 add_filter( 'pre_set_site_transient_update_themes', function ( $updates ) {
+	// Salinan kerja developer (ada folder .github) tidak ditawari pembaruan: paket rilis tidak memuat .github
+	// dan pembaruan menimpa seluruh folder tema, termasuk perubahan yang belum di-commit.
+	if ( is_dir( get_template_directory() . '/.github' ) ) {
+		return $updates;
+	}
 	$m = apu_update_manifest();
 	if ( ! $m || ! is_object( $updates ) ) {
 		return $updates;
