@@ -196,6 +196,14 @@ input:is([type=text],[type=search],[type=email],[type=url],[type=password]),text
 
 /* Submenu tombol Daftar dan penanda submenu */
 .nav-cta{position:relative;flex:none}
+/* Bendera bahasa GTranslate (inc/lang.php): sebaris di samping menu, kecil, tanpa tombol melayang */
+.nav>.wrap>nav{display:flex;align-items:center;gap:24px}
+.nav-lang{display:flex;align-items:center;flex:none;padding-left:20px;border-left:1px solid var(--line);line-height:0}
+.nav-lang .gtranslate_wrapper{display:flex;align-items:center;gap:6px}
+.nav-lang a.glink{display:block;padding:3px;border-radius:4px;opacity:.55;transition:opacity .2s}
+.nav-lang a.glink img{display:block;width:22px;height:auto;margin:0!important;opacity:1!important;border-radius:2px}
+.nav-lang a.glink:hover,.nav-lang a.glink:focus-visible,.nav-lang a.gt-current-lang{opacity:1}
+.nav-lang a.gt-current-lang{box-shadow:inset 0 -2px 0 var(--blue)}
 .nav-cta .sub-menu,.menu .sub-menu{z-index:5}
 .nav-cta .sub-menu{position:absolute;top:100%;right:0;min-width:220px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(4,71,116,.12);opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s;font-size:15px}
 .nav-cta:hover .sub-menu,.nav-cta:focus-within .sub-menu{opacity:1;visibility:visible}
@@ -229,7 +237,7 @@ input:is([type=text],[type=search],[type=email],[type=url],[type=password]),text
 .menu .mega-list a:hover{color:var(--blue)}
 .mega-desc{display:block;margin-top:4px;font-size:14px;font-weight:400;line-height:1.45;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.mega-panel,.menu .mega-toggle::after{transition:none}}
-@media (max-width:1120px){.menu,.nav .btn,.nav-cta{display:none}.burger{display:block}}
+@media (max-width:1200px){.menu,.nav .btn,.nav-cta{display:none}.burger{display:block}.nav>.wrap>nav{margin-left:auto}.nav-lang{padding-left:0;border-left:0}}
 .drawer-menu li{position:relative}
 .drawer-menu .menu-item-has-children>a{margin-right:56px}
 .sub-toggle{position:absolute;top:6px;right:0;width:48px;height:48px;display:grid;place-items:center;border:0;background:none;color:var(--ink);cursor:pointer}

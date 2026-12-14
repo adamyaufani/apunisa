@@ -181,7 +181,9 @@
   addEventListener('beforeprint',function(){wait.forEach(function(a){a.cancel()});wait.clear();io.disconnect()});
 })();
 
-/* Mega menu: dibuka dengan klik pada menu atas, satu panel sekaligus. Klik lagi, klik di luar, Esc, atau Tab keluar menutupnya. */
+/* Mega menu: dengan mouse terbuka saat kursor di atas menu (permintaan klien), dengan jeda kecil supaya tidak berkedip
+   dan sempat turun ke panel. Sentuh dan keyboard: dibuka dengan klik/Enter. Satu panel sekaligus; klik di luar, Esc,
+   atau Tab keluar menutupnya. */
 (function(){
   var menu=document.querySelector('.nav .menu'),items=menu?[].slice.call(menu.querySelectorAll('li.mega')):[];
   if(!items.length)return;
@@ -189,7 +191,19 @@
   function set(li,open){li.classList.toggle('is-open',open);li.querySelector('.mega-toggle').setAttribute('aria-expanded',String(open))}
   function closeAll(keep){items.forEach(function(li){if(li!==keep&&li.classList.contains('is-open'))set(li,false)})}
   items.forEach(function(li){
-    li.querySelector('.mega-toggle').addEventListener('click',function(){closeAll(li);set(li,!li.classList.contains('is-open'))});
+    var timer,hover=false;
+    li.addEventListener('pointerenter',function(e){
+      if(e.pointerType!=='mouse')return;
+      hover=true;clearTimeout(timer);
+      timer=setTimeout(function(){closeAll(li);set(li,true)},items.some(function(o){return o.classList.contains('is-open')})?0:80);
+    });
+    li.addEventListener('pointerleave',function(e){
+      if(e.pointerType!=='mouse')return;
+      hover=false;clearTimeout(timer);
+      timer=setTimeout(function(){set(li,false)},220);
+    });
+    // Klik mouse saat panel sudah terbuka karena hover tidak menutupnya; sentuh dan keyboard tetap buka-tutup.
+    li.querySelector('.mega-toggle').addEventListener('click',function(){closeAll(li);set(li,hover?true:!li.classList.contains('is-open'))});
     // Hanya saat fokus pindah ke elemen lain (Tab); klik di bidang kosong panel tidak menutupnya.
     li.addEventListener('focusout',function(e){if(e.relatedTarget&&!li.contains(e.relatedTarget))set(li,false)});
   });

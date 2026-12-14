@@ -16,6 +16,7 @@
     <?php apu_brand( 'logo' ); ?>
     <nav aria-label="Menu utama">
       <?php wp_nav_menu( array( 'theme_location' => 'utama', 'container' => false, 'menu_class' => 'menu', 'depth' => 2, 'fallback_cb' => 'apu_default_menu', 'walker' => new Apu_Mega_Walker() ) ); ?>
+      <?php echo apu_lang_switcher(); // phpcs:ignore WordPress.Security.EscapeOutput -- keluaran shortcode GTranslate ?>
     </nav>
     <div class="nav-cta">
       <?php apu_button( apu( 'pmb_label' ), apu_daftar_url() ); ?>
