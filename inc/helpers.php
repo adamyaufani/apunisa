@@ -168,8 +168,23 @@ function apu_icon( $name ) {
 		'panah'     => '<path d="M5 12h14M13 6l6 6-6 6"/>',
 		'kiri'      => '<path d="M15 6l-6 6 6 6"/>',
 		'kanan'     => '<path d="M9 6l6 6-6 6"/>',
+		'folder'    => '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+		'kalender'  => '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+		'penulis'   => '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/>',
 	);
 	return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ( $paths[ $name ] ?? '' ) . '</svg>';
+}
+
+/**
+ * Nama penulis tulisan. Akun yang Nama tampilannya masih sama dengan nama login (misalnya "admin")
+ * ditulis "Tim <nama prodi>", supaya nama login tidak terlihat publik (arsip penulis juga ditutup di seo.php).
+ */
+function apu_author_name( $post = null ) {
+	$user = get_userdata( (int) get_post_field( 'post_author', $post ) );
+	if ( ! $user || '' === trim( $user->display_name ) || $user->display_name === $user->user_login ) {
+		return 'Tim ' . apu( 'brand_judul' );
+	}
+	return $user->display_name;
 }
 
 /** Merek di header dan footer. */

@@ -7,7 +7,11 @@ while ( have_posts() ) :
 	?>
 <article <?php post_class( 'article' ); ?>>
   <header class="wrap article-head">
-    <p class="meta"><?php if ( $cat ) : ?><a href="<?php echo esc_url( get_category_link( $cat ) ); ?>"><b><?php echo esc_html( $cat->name ); ?></b></a> · <?php endif; ?><time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'j F Y' ) ); ?></time></p>
+    <ul class="meta post-meta">
+      <?php if ( $cat ) : ?><li><?php echo apu_icon( 'folder' ); // phpcs:ignore ?><a href="<?php echo esc_url( get_category_link( $cat ) ); ?>"><b><?php echo esc_html( $cat->name ); ?></b></a></li><?php endif; ?>
+      <li><?php echo apu_icon( 'kalender' ); // phpcs:ignore ?><time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date( 'j F Y' ) ); ?></time></li>
+      <li><?php echo apu_icon( 'penulis' ); // phpcs:ignore ?><span><span class="sr">Penulis: </span><?php echo esc_html( apu_author_name() ); ?></span></li>
+    </ul>
     <h1><?php echo esc_html( get_the_title() ); ?></h1>
   </header>
   <?php if ( has_post_thumbnail() ) : ?>

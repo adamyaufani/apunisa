@@ -79,7 +79,11 @@ a.page-numbers:hover{border-color:var(--ink)}
 
 /* Artikel */
 .article-head{padding-top:64px;max-width:1000px}
-.article-head h1{margin-top:14px;font-size:clamp(30px,3.8vw,48px);font-weight:700;line-height:1.15;overflow-wrap:break-word}
+.article-head h1{margin-top:16px;max-width:880px;font-size:clamp(26px,2.9vw,36px);font-weight:700;line-height:1.25;letter-spacing:-.015em;overflow-wrap:break-word}
+/* Meta tulisan: kategori, tanggal, penulis, masing-masing dengan ikon */
+.post-meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;padding:0;list-style:none}
+.post-meta li{display:inline-flex;align-items:center;gap:7px}
+.post-meta svg{width:16px;height:16px;flex:none;color:var(--blue)}
 .article-head .meta a{text-decoration:none}
 .article-photo{max-width:1000px;margin-block:36px 0}
 .article-photo img{width:100%;height:auto;max-height:640px;object-fit:cover;border-radius:12px}
