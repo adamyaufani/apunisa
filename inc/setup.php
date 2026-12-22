@@ -31,16 +31,40 @@ add_action( 'send_headers', function () {
 	header( 'X-Content-Type-Options: nosniff' );
 	header( 'X-Frame-Options: SAMEORIGIN' );
 	header( 'Referrer-Policy: strict-origin-when-cross-origin' );
+	header( 'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()' );
 	header_remove( 'X-Powered-By' );
+} );
+
+/** Kurangi permukaan serangan bawaan WordPress (XML-RPC, pingback, generator versi, enumerasi login & feed). */
+add_filter( 'xmlrpc_enabled', '__return_false' );
+add_filter( 'xmlrpc_methods', function ( $methods ) {
+	unset( $methods['pingback.ping'], $methods['pingback.extensions.getPingbacks'], $methods['system.multicall'] );
+	return $methods;
+} );
+add_filter( 'wp_headers', function ( $headers ) {
+	unset( $headers['X-Pingback'] );
+	return $headers;
+} );
+remove_action( 'wp_head', 'wp_generator' );
+remove_action( 'wp_head', 'rsd_link' );
+remove_action( 'wp_head', 'wlwmanifest_link' );
+add_filter( 'the_generator', '__return_empty_string' );
+add_filter( 'login_errors', function ( $error ) {
+	return $error ? 'Nama pengguna atau kata sandi salah.' : $error;
+} );
+add_filter( 'the_author', function ( $display_name ) {
+	return is_admin() ? $display_name : apu_author_name();
 } );
 
 add_action( 'wp_enqueue_scripts', function () {
 	$dir = get_template_directory();
 	$uri = get_template_directory_uri();
 	foreach ( array( 'fonts', 'main', 'pages' ) as $css ) {
-		wp_enqueue_style( "apu-$css", "$uri/assets/css/$css.css", array(), filemtime( "$dir/assets/css/$css.css" ) );
+		$path = "$dir/assets/css/$css.css";
+		wp_enqueue_style( "apu-$css", "$uri/assets/css/$css.css", array(), is_file( $path ) ? filemtime( $path ) : APU_VERSION );
 	}
-	wp_enqueue_script( 'apu-main', "$uri/assets/js/main.js", array(), filemtime( "$dir/assets/js/main.js" ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	$js = "$dir/assets/js/main.js";
+	wp_enqueue_script( 'apu-main', "$uri/assets/js/main.js", array(), is_file( $js ) ? filemtime( $js ) : APU_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
 	}

@@ -40,7 +40,8 @@ while ( have_posts() ) :
 	<?php
 	apu_page_content();
 	get_template_part( 'template-parts/home/jalur', null, array( 'page' => true ) );
-	if ( $pairs( 'biaya_baris' ) ) :
+	$biaya = $pairs( 'biaya_baris' );
+	if ( $biaya ) :
 		?>
 <section class="sec" id="biaya">
   <div class="wrap pmb-cost">
@@ -49,7 +50,7 @@ while ( have_posts() ) :
     <table>
       <thead><tr><td></td><th scope="col">Reguler</th><th scope="col">RPL</th></tr></thead>
       <tbody>
-        <?php foreach ( $pairs( 'biaya_baris' ) as $r ) : ?>
+        <?php foreach ( $biaya as $r ) : ?>
         <tr><th scope="row"><?php echo esc_html( $r[0] ); ?></th><td data-l="Reguler"><?php echo esc_html( $r[1] ); ?></td><td data-l="RPL"><?php echo esc_html( $r[2] ); ?></td></tr>
         <?php endforeach; ?>
       </tbody>
@@ -87,7 +88,7 @@ while ( have_posts() ) :
   </div>
 </section>
 	<?php endif; ?>
-	<?php if ( $faq && 'publish' === $faq->post_status && trim( $faq->post_content ) ) : ?>
+	<?php if ( $faq && 'publish' === $faq->post_status && ! post_password_required( $faq ) && trim( $faq->post_content ) ) : ?>
 <section class="sec" id="faq">
   <div class="wrap pmb-split">
     <h2><?php echo esc_html( get_the_title( $faq ) ); ?></h2>

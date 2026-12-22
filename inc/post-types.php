@@ -82,16 +82,19 @@ function apu_pub_order() {
 /** Subhalaman seperti /dosen/dosen-tamu/ berbagi alamat dengan profil dosen: dahulukan halamannya. */
 add_filter( 'request', function ( $vars ) {
 	foreach ( array( 'apu_dosen', 'apu_event' ) as $key ) {
-		if ( isset( $vars[ $key ] ) && ! is_string( $vars[ $key ] ) ) {
-			unset( $vars[ $key ] ); // Parameter publik berbentuk array tidak boleh masuk ke API path/query.
+		if ( isset( $vars[ $key ] ) && ( ! is_string( $vars[ $key ] ) || preg_match( '/[\x00-\x1F\x7F\\\\]|\.\./', $vars[ $key ] ) ) ) {
+			unset( $vars[ $key ] ); // Parameter publik berbentuk array atau path berbahaya tidak boleh masuk ke API path/query.
 		}
 	}
 	if ( ! empty( $vars['apu_dosen'] ) && ! get_page_by_path( $vars['apu_dosen'], OBJECT, 'apu_dosen' ) && get_page_by_path( 'dosen/' . $vars['apu_dosen'] ) ) {
 		return array( 'pagename' => 'dosen/' . $vars['apu_dosen'] );
 	}
 	// /event/page/2/ adalah halaman kedua daftar Event, bukan event bernama "page".
-	if ( 'page' === ( $vars['apu_event'] ?? '' ) && isset( $vars['page'] ) && is_string( $vars['page'] ) && '' !== trim( $vars['page'], '/' ) && apu_page_id( 'event' ) ) {
-		return array( 'pagename' => get_page_uri( apu_page_id( 'event' ) ), 'paged' => (int) trim( $vars['page'], '/' ) );
+	if ( 'page' === ( $vars['apu_event'] ?? '' ) && isset( $vars['page'] ) && is_string( $vars['page'] ) && apu_page_id( 'event' ) ) {
+		$page_num = trim( $vars['page'], '/' );
+		if ( ctype_digit( $page_num ) && (int) $page_num > 0 ) {
+			return array( 'pagename' => get_page_uri( apu_page_id( 'event' ) ), 'paged' => (int) $page_num );
+		}
 	}
 	return $vars;
 } );

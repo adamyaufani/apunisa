@@ -34,20 +34,48 @@ function apu_update_url() {
 	return apu_update_https_url( $url );
 }
 
+/** Pastikan tautan paket/catatan rilis berasal dari host (dan repo GitHub) yang sama dengan manifes pembaruan. */
+function apu_update_allowed_target( $target_url, $manifest_url ) {
+	$target_url   = apu_update_https_url( $target_url );
+	$manifest_url = apu_update_https_url( $manifest_url );
+	if ( ! $target_url || ! $manifest_url ) {
+		return '';
+	}
+	$t = wp_parse_url( $target_url );
+	$m = wp_parse_url( $manifest_url );
+	if ( ! is_array( $t ) || ! is_array( $m ) ) {
+		return '';
+	}
+	$th = strtolower( $t['host'] ?? '' );
+	$mh = strtolower( $m['host'] ?? '' );
+	if ( ! $th || $th !== $mh || ( $t['port'] ?? null ) !== ( $m['port'] ?? null ) ) {
+		return '';
+	}
+	if ( 'github.com' === $mh ) {
+		if ( ! preg_match( '#^/([\w.-]+/[\w.-]+)/#i', (string) ( $m['path'] ?? '' ), $mm )
+			|| ! preg_match( '#^/([\w.-]+/[\w.-]+)/#i', (string) ( $t['path'] ?? '' ), $tm )
+			|| strtolower( $mm[1] ) !== strtolower( $tm[1] ) ) {
+			return '';
+		}
+	}
+	return $target_url;
+}
+
 /** Validasi ulang respons maupun cache lama sebelum datanya dipakai WordPress. */
-function apu_update_valid_manifest( $json ) {
+function apu_update_valid_manifest( $json, $manifest_url = '' ) {
 	if ( ! is_array( $json ) ) {
 		return array();
 	}
-	$package = isset( $json['package'] ) ? apu_update_https_url( $json['package'] ) : '';
-	$version = isset( $json['version'] ) && is_string( $json['version'] ) ? trim( $json['version'] ) : '';
-	if ( ! $package || ! $version || strlen( $version ) > 50 ) {
+	$manifest_url = $manifest_url ? $manifest_url : apu_update_url();
+	$package      = isset( $json['package'] ) ? apu_update_allowed_target( $json['package'], $manifest_url ) : '';
+	$version      = isset( $json['version'] ) && is_string( $json['version'] ) ? trim( $json['version'] ) : '';
+	if ( ! $package || ! $version || strlen( $version ) > 50 || ! preg_match( '/^\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z.-]+)?$/', $version ) ) {
 		return array();
 	}
 	return array(
 		'version'      => $version,
 		'package'      => $package,
-		'url'          => isset( $json['url'] ) ? apu_update_https_url( $json['url'] ) : '',
+		'url'          => isset( $json['url'] ) ? apu_update_allowed_target( $json['url'], $manifest_url ) : '',
 		'requires'     => isset( $json['requires'] ) && is_scalar( $json['requires'] ) ? (string) $json['requires'] : '',
 		'requires_php' => isset( $json['requires_php'] ) && is_scalar( $json['requires_php'] ) ? (string) $json['requires_php'] : '',
 		'tested'       => isset( $json['tested'] ) && is_scalar( $json['tested'] ) ? (string) $json['tested'] : '',
@@ -75,10 +103,10 @@ function apu_update_manifest() {
 			'headers'             => array( 'Accept' => 'application/json' ),
 		) );
 		$json = is_wp_error( $res ) || 200 !== wp_remote_retrieve_response_code( $res ) ? null : json_decode( wp_remote_retrieve_body( $res ), true, 32 );
-		$data = apu_update_valid_manifest( $json );
+		$data = apu_update_valid_manifest( $json, $url );
 		set_site_transient( $key, $data, $data ? 6 * HOUR_IN_SECONDS : HOUR_IN_SECONDS );
 	} else {
-		$data = apu_update_valid_manifest( $data );
+		$data = apu_update_valid_manifest( $data, $url );
 	}
 	return $data;
 }

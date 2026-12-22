@@ -12,7 +12,7 @@ while ( have_posts() ) :
 	?>
 <div class="wrap contact">
   <dl>
-    <?php if ( apu( 'alamat' ) ) : ?><dt>Alamat</dt><dd><?php echo esc_html( apu( 'alamat' ) ); ?><br><a href="https://www.google.com/maps/search/?api=1&amp;query=<?php echo rawurlencode( "Universitas 'Aisyiyah Yogyakarta, " . apu( 'alamat' ) ); ?>">Buka di Google Maps</a></dd><?php endif; ?>
+    <?php if ( apu( 'alamat' ) ) : ?><dt>Alamat</dt><dd><?php echo esc_html( apu( 'alamat' ) ); ?><br><a href="<?php echo esc_url( 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( "Universitas 'Aisyiyah Yogyakarta, " . apu( 'alamat' ) ) ); ?>">Buka di Google Maps</a></dd><?php endif; ?>
     <?php if ( apu( 'telepon' ) ) : ?><dt>Telepon</dt><dd><a href="tel:<?php echo esc_attr( preg_replace( '/[^\d+]/', '', apu( 'telepon' ) ) ); ?>"><?php echo esc_html( apu( 'telepon' ) ); ?></a></dd><?php endif; ?>
     <?php if ( apu_wa_url() ) : ?><dt>WhatsApp prodi</dt><dd><a href="<?php echo esc_url( apu_wa_url() ); ?>"><?php echo esc_html( apu( 'wa' ) ); ?></a></dd><?php endif; ?>
     <?php foreach ( array( 'instagram' => 'Instagram', 'facebook' => 'Facebook', 'youtube' => 'YouTube' ) as $key => $label ) : ?>

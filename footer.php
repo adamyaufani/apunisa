@@ -21,7 +21,10 @@ apu_page_end();
         if ( ! has_nav_menu( $apu_loc ) ) {
           continue;
         }
-        $apu_menu = wp_get_nav_menu_object( $apu_menus[ $apu_loc ] );
+        $apu_menu = wp_get_nav_menu_object( $apu_menus[ $apu_loc ] ?? 0 );
+        if ( ! $apu_menu || is_wp_error( $apu_menu ) ) {
+          continue;
+        }
         ?>
       <div>
         <h2 class="foot-h"><?php echo esc_html( $apu_menu->name ); ?></h2>

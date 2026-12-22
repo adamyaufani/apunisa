@@ -10,7 +10,7 @@ function apu_url( $url ) {
 		return '';
 	}
 	$url = trim( (string) $url );
-	if ( '' === $url ) {
+	if ( '' === $url || preg_match( '/[\x00-\x1F\x7F\\\\]/', $url ) ) {
 		return '';
 	}
 	if ( '#' === $url[0] ) {
@@ -24,17 +24,23 @@ function apu_url( $url ) {
 
 /** URL lokal yang aman untuk redirect otomatis; tautan eksternal tetap bisa dipakai sebagai anchor. */
 function apu_is_local_url( $url ) {
-	$url   = apu_url( $url );
-	$parts = $url ? wp_parse_url( $url ) : false;
-	if ( false === $parts || ! is_array( $parts ) ) {
+	$url = apu_url( $url );
+	if ( '' === $url || preg_match( '/[\x00-\x1F\x7F\\\\]/', $url ) || 0 === strpos( $url, '//' ) ) {
+		return false;
+	}
+	$parts = wp_parse_url( $url );
+	if ( false === $parts || ! is_array( $parts ) || ! empty( $parts['user'] ) || ! empty( $parts['pass'] ) ) {
 		return false;
 	}
 	if ( empty( $parts['host'] ) ) {
-		return empty( $parts['scheme'] );
+		return empty( $parts['scheme'] ) && ( '#' === $url[0] || '/' === $url[0] );
 	}
-	$home = wp_parse_url( home_url( '/' ) );
-	$scheme = strtolower( $parts['scheme'] ?? 'http' );
-	return in_array( $scheme, array( 'http', 'https' ), true ) && strtolower( $parts['host'] ) === strtolower( $home['host'] ?? '' );
+	$home   = wp_parse_url( home_url( '/' ) );
+	$scheme = strtolower( $parts['scheme'] ?? '' );
+	if ( ! in_array( $scheme, array( 'http', 'https' ), true ) || strtolower( $parts['host'] ) !== strtolower( $home['host'] ?? '' ) ) {
+		return false;
+	}
+	return ( $parts['port'] ?? null ) === ( $home['port'] ?? null );
 }
 
 function apu_pmb_url() {
@@ -85,8 +91,13 @@ function apu_image( $key, $attr = array(), $size = 'large' ) {
 }
 
 function apu_asset_image( $file, $attr = array() ) {
-	$path = get_template_directory() . '/assets/img/' . $file;
-	if ( ! $file || ! is_file( $path ) ) {
+	if ( ! is_string( $file ) || '' === $file || false !== strpos( $file, '..' ) || false !== strpos( $file, '\\' ) ) {
+		return '';
+	}
+	$file = ltrim( $file, '/' );
+	$base = realpath( get_template_directory() . '/assets/img' );
+	$path = $base ? realpath( $base . '/' . $file ) : false;
+	if ( ! $path || 0 !== strpos( $path, $base . DIRECTORY_SEPARATOR ) || ! is_file( $path ) ) {
 		return '';
 	}
 	$size = wp_getimagesize( $path );
@@ -102,8 +113,9 @@ function apu_asset_image( $file, $attr = array() ) {
 	);
 	$html = '<img';
 	foreach ( $attr as $k => $v ) {
-		if ( null !== $v && false !== $v ) {
-			$html .= sprintf( ' %s="%s"', $k, 'src' === $k ? esc_url( $v ) : esc_attr( $v ) );
+		$name = preg_replace( '/[^a-z0-9_-]/i', '', (string) $k );
+		if ( '' !== $name && null !== $v && false !== $v ) {
+			$html .= sprintf( ' %s="%s"', $name, 'src' === $name ? esc_url( $v ) : esc_attr( $v ) );
 		}
 	}
 	return $html . '>';
@@ -270,16 +282,24 @@ function apu_page_end() {
  * Publikasi yang kolom Penulisnya memuat nama dosen ini, baik ditulis lengkap maupun disingkat ("D. A. Suryani").
  */
 function apu_dosen_pubs( $title ) {
-	$name  = trim( preg_replace( '/\b(Prof|Dr|Drs|Dra|Ir|H|Hj)\.\s*/', '', strtok( $title, ',' ) ) );
-	$words = preg_split( '/\s+/', $name );
+	static $all = null;
+	$head  = strtok( (string) $title, ',' );
+	$name  = false !== $head ? trim( (string) preg_replace( '/\b(Prof|Dr|Drs|Dra|Ir|H|Hj)\.\s*/', '', $head ) ) : '';
+	$words = $name ? array_values( array_filter( (array) preg_split( '/\s+/', $name ), 'strlen' ) ) : array();
 	$last  = array_pop( $words );
+	if ( ! $name || ! $last ) {
+		return array();
+	}
 	$short = '';
 	foreach ( $words ? $words : array( $last ) as $w ) {
-		$short .= mb_substr( $w, 0, 1 ) . '\.?\s*';
+		$short .= preg_quote( mb_substr( $w, 0, 1 ), '/' ) . '\.?\s*';
 	}
 	$re = '/(?:^|[,;&]\s*|\bdan\s+)(?:' . preg_quote( $name, '/' ) . '|' . $short . preg_quote( $last, '/' ) . ')\s*(?:$|[,;&]|\bdan\b)/iu';
-	return array_values( array_filter( apu_items( 'apu_publikasi', -1, apu_pub_order() )->posts, function ( $p ) use ( $re ) {
-		return preg_match( $re, apu_meta( 'penulis', $p->ID ) );
+	if ( null === $all ) {
+		$all = apu_items( 'apu_publikasi', -1, apu_pub_order() )->posts;
+	}
+	return array_values( array_filter( $all, function ( $p ) use ( $re ) {
+		return 1 === preg_match( $re, (string) apu_meta( 'penulis', $p->ID ) );
 	} ) );
 }
 
@@ -313,6 +333,7 @@ function apu_dokumen_groups() {
 		$ext   = $drive ? ( $drive['type'] ? $drive['type'] : ( apu_meta( 'format', $p->ID ) ? apu_meta( 'format', $p->ID ) : 'PDF' ) ) : strtoupper( pathinfo( $has ? $path : (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
 		$term  = get_the_terms( $p, 'apu_jenis' );
 		$name  = $term && ! is_wp_error( $term ) ? $term[0]->name : 'Dokumen lainnya';
+		$bytes = $has ? @filesize( $path ) : false;
 		$groups[ $name ][] = array(
 			'title'    => get_the_title( $p ),
 			'desc'     => $p->post_excerpt,
@@ -321,7 +342,7 @@ function apu_dokumen_groups() {
 			'local'    => $has,
 			'download' => $has || $drive,
 			'type'     => in_array( $ext, array( 'PDF', 'DOC', 'DOCX', 'XLS', 'XLSX', 'PPT', 'PPTX', 'ZIP', 'RAR', 'ODT' ), true ) ? $ext : 'WEB',
-			'size'     => $has ? size_format( filesize( $path ), 1 ) : ( $drive ? 'Google Drive' : '' ),
+			'size'     => false !== $bytes ? size_format( $bytes, 1 ) : ( $drive ? 'Google Drive' : '' ),
 			'date'     => get_the_modified_date( 'j F Y', $p ),
 		);
 	}
@@ -362,7 +383,9 @@ function apu_event_day( $id ) {
 }
 
 function apu_event_done( $id ) {
-	$last = max( (string) apu_meta( 'acara', $id ), (string) apu_meta( 'acara_akhir', $id ) );
+	$a    = apu_sanitize_date( apu_meta( 'acara', $id ) );
+	$b    = apu_sanitize_date( apu_meta( 'acara_akhir', $id ) );
+	$last = max( $a, $b );
 	return $last && $last < current_time( 'Y-m-d' );
 }
 

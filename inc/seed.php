@@ -17,8 +17,8 @@ add_action( 'admin_notices', function () {
 } );
 
 add_action( 'admin_post_apu_seed', function () {
-	if ( ! current_user_can( 'edit_theme_options' ) ) {
-		wp_die( 'Anda tidak punya izin untuk melakukan ini.' );
+	if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_theme_options' ) ) {
+		wp_die( 'Anda tidak punya izin untuk melakukan ini.', '', array( 'response' => 403 ) );
 	}
 	check_admin_referer( 'apu_seed' );
 	apu_seed();
@@ -62,20 +62,27 @@ function apu_guide_page() {
  * (alamatnya dari Update URI), pada tag versi yang terpasang lalu branch main.
  */
 function apu_seed_file( $file ) {
-	$file = ltrim( str_replace( '\\', '/', $file ), '/' );
-	if ( '' === $file || false !== strpos( $file, '..' ) && 0 !== strpos( $file, '../dokumen/' ) ) {
+	if ( ! is_string( $file ) ) {
 		return '';
 	}
-	foreach ( array( 'seed/img/', 'assets/img/' ) as $dir ) {
-		$path = get_template_directory() . "/$dir$file";
-		if ( is_file( $path ) ) {
+	$file   = ltrim( str_replace( '\\', '/', $file ), '/' );
+	$is_doc = 0 === strpos( $file, '../dokumen/' );
+	$rel    = $is_doc ? substr( $file, 11 ) : $file;
+	if ( '' === $rel || false !== strpos( $rel, '..' ) || ! preg_match( '/^[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*\.(?:jpg|jpeg|png|webp|gif|pdf)$/i', $rel ) ) {
+		return '';
+	}
+	$root  = realpath( get_template_directory() );
+	$dirs  = $is_doc ? array( 'assets/dokumen/' ) : array( 'seed/img/', 'assets/img/' );
+	foreach ( $dirs as $dir ) {
+		$path = $root ? realpath( $root . '/' . $dir . $rel ) : false;
+		if ( $path && 0 === strpos( $path, $root . DIRECTORY_SEPARATOR ) && is_file( $path ) ) {
 			return (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		}
 	}
 	if ( ! preg_match( '#^https://github\.com/([\w.-]+)/([\w.-]+)/#', (string) apu_update_url(), $m ) ) {
 		return '';
 	}
-	$paths = 0 === strpos( $file, '../' ) ? array( 'assets/' . substr( $file, 3 ) ) : array( "seed/img/$file", "assets/img/$file" ); // assets/img: rilis lama
+	$paths = $is_doc ? array( "assets/dokumen/$rel" ) : array( "seed/img/$rel", "assets/img/$rel" ); // assets/img: rilis lama
 	$refs  = array_unique( array( 'v' . wp_get_theme( get_template() )->get( 'Version' ), 'main' ) );
 	foreach ( $refs as $ref ) {
 		foreach ( $paths as $path ) {
@@ -101,6 +108,9 @@ function apu_seed_image( $file, $title ) {
 		return 0;
 	}
 	$id = wp_insert_attachment( array( 'post_title' => $title, 'post_mime_type' => $up['type'], 'post_status' => 'inherit' ), $up['file'] );
+	if ( is_wp_error( $id ) || ! $id ) {
+		return 0;
+	}
 	wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $up['file'] ) );
 	update_post_meta( $id, '_wp_attachment_image_alt', $title );
 	update_post_meta( $id, '_apu_asset', $file );
@@ -211,7 +221,7 @@ function apu_seed() {
 	apu_seed_highlights();
 	$ids          = apu_seed_pages();
 	$news         = (int) get_option( 'page_for_posts' );
-	$ids['kabar'] = $news ? $news : $ids['kabar'];
+	$ids['kabar'] = $news ? $news : ( $ids['kabar'] ?? 0 );
 	apu_seed_menus( $ids );
 	update_option( 'apu_seeded', 1 );
 	flush_rewrite_rules();

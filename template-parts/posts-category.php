@@ -4,7 +4,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 $cat = get_category_by_slug( (string) apu_meta( 'kategori' ) );
-$q   = $cat ? new WP_Query( array( 'cat' => $cat->term_id, 'has_password' => false, 'posts_per_page' => $args['limit'] ?? 12, 'ignore_sticky_posts' => true, 'no_found_rows' => true ) ) : null;
+$q   = $cat ? new WP_Query( array( 'cat' => $cat->term_id, 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => $args['limit'] ?? 12, 'ignore_sticky_posts' => true, 'no_found_rows' => true ) ) : null;
 if ( ! $q || ! $q->have_posts() ) {
 	if ( ! empty( $args['required'] ) ) {
 		echo '<div class="wrap list-page"><p class="empty">Belum ada tulisan di sini.</p></div>';

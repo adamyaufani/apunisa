@@ -72,9 +72,13 @@ function apu_meta_schema() {
 
 add_action( 'add_meta_boxes', function ( $type ) {
 	$schema = apu_meta_schema();
-	if ( isset( $schema[ $type ] ) ) {
-		add_meta_box( 'apu-detail', array( 'page' => 'Pengaturan templat', 'post' => 'Banner Highlight' )[ $type ] ?? 'Detail', 'apu_meta_box', $type, 'normal', 'high' );
+	if ( ! isset( $schema[ $type ] ) ) {
+		return;
 	}
+	if ( 'post' === $type && ! current_user_can( 'edit_pages' ) ) {
+		return; // Banner Highlight & tautan beranda dikelola Editor/Administrator, bukan Author.
+	}
+	add_meta_box( 'apu-detail', array( 'page' => 'Pengaturan templat', 'post' => 'Banner Highlight' )[ $type ] ?? 'Detail', 'apu_meta_box', $type, 'normal', 'high' );
 } );
 
 function apu_meta_box( $post ) {
@@ -124,8 +128,10 @@ add_action( 'save_post', function ( $post_id, $post ) {
 	if ( ! isset( $schema[ $post->post_type ], $_POST['apu_meta_nonce'] )
 		|| ! wp_verify_nonce( sanitize_key( $_POST['apu_meta_nonce'] ), 'apu_meta' )
 		|| ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE )
+		|| wp_is_post_autosave( $post_id )
 		|| wp_is_post_revision( $post_id )
-		|| ! current_user_can( 'edit_post', $post_id ) ) {
+		|| ! current_user_can( 'edit_post', $post_id )
+		|| ( 'post' === $post->post_type && ! current_user_can( 'edit_pages' ) ) ) {
 		return;
 	}
 	foreach ( $schema[ $post->post_type ] as $key => $f ) {
@@ -166,7 +172,7 @@ function apu_sanitize_meta( $v, $type ) {
 
 add_action( 'admin_enqueue_scripts', function () {
 	$s = get_current_screen();
-	if ( $s && 'post' === $s->base && in_array( $s->post_type, array( 'post', 'apu_dokumen' ), true ) ) {
+	if ( $s && 'post' === $s->base && ( 'apu_dokumen' === $s->post_type || ( 'post' === $s->post_type && current_user_can( 'edit_pages' ) ) ) ) {
 		wp_enqueue_media();
 		wp_enqueue_script( 'apu-admin', get_template_directory_uri() . '/assets/js/admin.js', array( 'jquery' ), APU_VERSION, true );
 	}
@@ -229,11 +235,12 @@ add_action( 'manage_apu_dosen_posts_custom_column', function ( $col, $id ) {
 	}
 }, 10, 2 );
 add_filter( 'manage_apu_event_posts_columns', function ( $cols ) {
-	return array_slice( $cols, 0, 2 ) + array( 'apu_acara' => 'Tanggal event', 'apu_tempat' => 'Tempat' );
+	return array_slice( $cols, 0, 2 ) + array( 'apu_acara' => 'Tanggal event', 'apu_tempat' => 'Tempat' ) + array_slice( $cols, 2 );
 } );
 add_action( 'manage_apu_event_posts_custom_column', function ( $col, $id ) {
 	if ( 'apu_acara' === $col ) {
-		echo apu_event_date( $id ) ? esc_html( apu_event_date( $id ) . ( apu_event_done( $id ) ? ' (selesai)' : '' ) ) : 'Belum diisi';
+		$date = apu_event_date( $id );
+		echo $date ? esc_html( $date . ( apu_event_done( $id ) ? ' (selesai)' : '' ) ) : 'Belum diisi';
 	} elseif ( 'apu_tempat' === $col ) {
 		echo esc_html( apu_meta( 'tempat', $id ) );
 	}

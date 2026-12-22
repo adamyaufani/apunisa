@@ -5,8 +5,10 @@
   function open(o){d.hidden=!o;b.setAttribute('aria-expanded',String(o));document.body.style.overflow=o?'hidden':'';(o?c:b).focus()}
   b.addEventListener('click',function(){open(true)});c.addEventListener('click',function(){open(false)});
   d.querySelectorAll('.menu-item-has-children').forEach(function(li){
-    var t=document.createElement('button'),sub=li.querySelector('.sub-menu');
-    t.type='button';t.className='sub-toggle';t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','Submenu '+li.querySelector('a').textContent);
+    var a=li.querySelector('a'),sub=li.querySelector('.sub-menu');
+    if(!a||!sub)return;
+    var t=document.createElement('button');
+    t.type='button';t.className='sub-toggle';t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','Submenu '+a.textContent);
     t.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     sub.hidden=true;li.insertBefore(t,sub);
     t.addEventListener('click',function(){sub.hidden=!sub.hidden;t.setAttribute('aria-expanded',String(!sub.hidden))});
@@ -70,7 +72,8 @@
 (function(){
   var box=document.getElementById('fakta');
   if(!box||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var nums=[].slice.call(box.querySelectorAll('[data-count]')),DUR=1800;
+  var nums=[].slice.call(box.querySelectorAll('[data-count]')),ul=box.querySelector('ul'),DUR=1800;
+  if(!ul||!nums.length)return;
   nums.forEach(function(n){n.textContent='0'});
   var io=new IntersectionObserver(function(en){
     if(!en.some(function(e){return e.isIntersecting}))return;
@@ -79,17 +82,17 @@
     requestAnimationFrame(function step(t){
       if(t0===null)t0=t;
       var p=Math.min((t-t0)/DUR,1),k=1-Math.pow(1-p,3);
-      nums.forEach(function(n){n.textContent=Math.round(k*n.dataset.count)});
+      nums.forEach(function(n){n.textContent=Math.round(k*(Number(n.dataset.count)||0))});
       if(p<1)requestAnimationFrame(step);
     });
   },{threshold:.4});
-  io.observe(box.querySelector('ul'));
+  io.observe(ul);
 })();
 
 /* Templat Tab: tiap judul H2 menjadi tombol tab. */
 (function(){
   document.querySelectorAll('.tabs').forEach(function(box,b){
-    var panels=[].slice.call(box.querySelectorAll('.tab')),list=document.createElement('div'),tabs;
+    var panels=[].slice.call(box.querySelectorAll('.tab')).filter(function(p){return p.querySelector('h2')}),list=document.createElement('div'),tabs;
     if(panels.length<2)return;
     list.className='tab-list';list.setAttribute('role','tablist');
     tabs=panels.map(function(p,i){
@@ -117,7 +120,7 @@
     d.addEventListener('toggle',function(){
       if(!d.open)return;
       items.forEach(function(o){if(o!==d)o.open=false});
-      if(!pics[i].firstElementChild)return;
+      if(!pics[i]||!pics[i].firstElementChild)return;
       pics.forEach(function(p,k){p.classList.toggle('is-on',k===i);if(k===i)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true')});
     });
   });
@@ -139,19 +142,20 @@
   var box=document.querySelector('.docs-find');
   if(!box)return;
   var input=box.querySelector('input'),count=box.querySelector('.docs-count'),none=document.querySelector('.docs-none'),groups=[].slice.call(document.querySelectorAll('.docs-group'));
+  if(!input)return;
   box.hidden=false;
   input.addEventListener('input',function(){
     var words=input.value.toLowerCase().split(/\s+/).filter(Boolean),total=0;
     groups.forEach(function(g){
-      var head=g.querySelector('h2').textContent,shown=0;
+      var h=g.querySelector('h2'),head=h?h.textContent:'',shown=0;
       g.querySelectorAll('li').forEach(function(li){
         var text=(head+' '+li.textContent).toLowerCase(),ok=words.every(function(w){return text.indexOf(w)>-1});
         li.hidden=!ok;if(ok)shown++;
       });
       g.hidden=!shown;total+=shown;
     });
-    none.hidden=total>0;
-    count.textContent=words.length&&total?total+' dokumen ditemukan':'';
+    if(none)none.hidden=total>0;
+    if(count)count.textContent=words.length&&total?total+' dokumen ditemukan':'';
   });
 })();
 
@@ -185,7 +189,7 @@
    dan sempat turun ke panel. Sentuh dan keyboard: dibuka dengan klik/Enter. Satu panel sekaligus; klik di luar, Esc,
    atau Tab keluar menutupnya. */
 (function(){
-  var menu=document.querySelector('.nav .menu'),items=menu?[].slice.call(menu.querySelectorAll('li.mega')):[];
+  var menu=document.querySelector('.nav .menu'),items=menu?[].slice.call(menu.querySelectorAll('li.mega')).filter(function(li){return li.querySelector('.mega-toggle')}):[];
   if(!items.length)return;
   menu.classList.add('mega-js');
   function set(li,open){li.classList.toggle('is-open',open);li.querySelector('.mega-toggle').setAttribute('aria-expanded',String(open))}

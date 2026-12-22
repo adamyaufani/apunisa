@@ -10,7 +10,8 @@ while ( have_posts() ) :
 	the_post();
 	get_template_part( 'template-parts/page-head' );
 	$parts = preg_split( '/(?=<h2\b)/i', apply_filters( 'the_content', get_the_content() ) );
-	$intro = 0 === stripos( ltrim( $parts[0] ), '<h2' ) ? '' : array_shift( $parts );
+	$parts = is_array( $parts ) ? $parts : array();
+	$intro = isset( $parts[0] ) && 0 === stripos( ltrim( $parts[0] ), '<h2' ) ? '' : (string) array_shift( $parts );
 	if ( ! $parts ) {
 		apu_page_content( true );
 	} else {

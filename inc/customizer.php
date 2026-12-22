@@ -15,7 +15,7 @@ add_action( 'customize_register', function ( $wpc ) {
 				'textarea' => 'sanitize_textarea_field',
 				'url'      => 'apu_sanitize_link',
 				'check'    => 'absint',
-				'image'    => 'absint',
+				'image'    => 'apu_sanitize_image',
 				'number'   => 'absint',
 				'date'     => 'apu_sanitize_date',
 			);
@@ -45,20 +45,26 @@ add_action( 'customize_register', function ( $wpc ) {
 	}
 } );
 
-/** Menerima URL HTTP(S) penuh, "#bagian", atau "/halaman/"; menolak skema dan bentuk input lain. */
+/** Hanya ID attachment gambar yang valid. */
+function apu_sanitize_image( $v ) {
+	$id = absint( $v );
+	return $id && wp_attachment_is_image( $id ) ? $id : 0;
+}
+
+/** Menerima URL HTTP(S) penuh (tanpa kredensial), "#bagian", atau "/halaman/"; menolak skema, backslash, dan bentuk input lain. */
 function apu_sanitize_link( $v ) {
 	if ( ! is_scalar( $v ) ) {
 		return '';
 	}
 	$v = trim( (string) $v );
-	if ( '' === $v || preg_match( '/[\x00-\x1F\x7F]/', $v ) ) {
+	if ( '' === $v || preg_match( '/[\x00-\x1F\x7F\\\\]/', $v ) ) {
 		return '';
 	}
 	if ( '#' === $v[0] || ( '/' === $v[0] && '//' !== substr( $v, 0, 2 ) ) ) {
 		return esc_url_raw( $v, array( 'http', 'https' ) );
 	}
 	$parts = wp_parse_url( $v );
-	if ( false === $parts || empty( $parts['scheme'] ) || ! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true ) ) {
+	if ( false === $parts || empty( $parts['scheme'] ) || empty( $parts['host'] ) || ! empty( $parts['user'] ) || ! empty( $parts['pass'] ) || ! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true ) ) {
 		return '';
 	}
 	return esc_url_raw( $v, array( 'http', 'https' ) );

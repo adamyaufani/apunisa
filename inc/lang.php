@@ -12,7 +12,9 @@ function apu_lang_switcher() {
 	if ( ! shortcode_exists( 'gtranslate' ) ) {
 		return '';
 	}
-	$langs = array_values( array_filter( array_map( 'trim', explode( ',', strtolower( (string) apu( 'bahasa' ) ) ) ) ) );
+	$langs = array_values( array_filter( array_map( 'trim', explode( ',', strtolower( (string) apu( 'bahasa' ) ) ) ), function ( $code ) {
+		return 1 === preg_match( '/^[a-z]{2,3}(?:-[a-z]{2,4})?$/', $code );
+	} ) );
 	$force = function ( $o ) use ( $langs ) {
 		$o = is_array( $o ) ? $o : array();
 		if ( $langs ) {

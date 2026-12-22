@@ -343,8 +343,9 @@ add_filter( 'get_site_icon_url', function ( $url, $size ) {
 		return $url;
 	}
 	$file = $size <= 64 ? 'favicon-32.png' : ( 180 === (int) $size ? 'apple-touch-icon.png' : 'icon.png' );
+	$path = get_template_directory() . "/assets/img/$file";
 	// Nomor versi memaksa browser mengambil ikon baru, bukan "tanpa ikon" yang tersimpan di cache.
-	return get_template_directory_uri() . "/assets/img/$file?v=" . filemtime( get_template_directory() . "/assets/img/$file" );
+	return get_template_directory_uri() . "/assets/img/$file?v=" . ( is_file( $path ) ? filemtime( $path ) : APU_VERSION );
 }, 10, 2 );
 
 /* ---------- Data penulis tidak dibuka ke publik ---------- */
@@ -355,14 +356,19 @@ add_filter( 'wp_sitemaps_add_provider', function ( $provider, $name ) {
 }, 10, 2 );
 
 add_action( 'template_redirect', function () {
-	if ( is_author() ) {
-		wp_safe_redirect( home_url( '/' ), 301, 'AP UNISA' );
-		exit;
+	// Selalu kembalikan 404 seragam untuk permintaan arsip penulis (ada maupun tidak ada), sehingga tidak bisa dipakai enumerasi username.
+	$has_author_param = isset( $_GET['author'] ) || '' !== (string) get_query_var( 'author' ) || '' !== (string) get_query_var( 'author_name' ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( is_author() || $has_author_param ) {
+		global $wp_query;
+		remove_action( 'template_redirect', 'redirect_canonical' );
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
 	}
 }, 1 ); // Sebelum redirect_canonical, yang membuka nama login lewat ?author=1.
 
 add_filter( 'rest_endpoints', function ( $endpoints ) {
-	if ( ! is_user_logged_in() ) {
+	if ( ! current_user_can( 'edit_posts' ) ) {
 		foreach ( array_keys( $endpoints ) as $route ) {
 			if ( 0 === strpos( $route, '/wp/v2/users' ) ) {
 				unset( $endpoints[ $route ] );

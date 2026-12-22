@@ -16,7 +16,7 @@ $nets  = array(
   <p class="share-label">Bagikan</p>
   <ul>
     <?php foreach ( $nets as $k => $n ) : ?>
-    <li><a class="share-<?php echo esc_attr( $k ); ?>" href="<?php echo esc_url( $n[1] ); ?>" target="_blank" rel="noopener" aria-label="Bagikan ke <?php echo esc_attr( $n[0] ); ?> (tab baru)"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="<?php echo esc_attr( $n[2] ); ?>"/></svg></a></li>
+    <li><a class="share-<?php echo esc_attr( $k ); ?>" href="<?php echo esc_url( $n[1] ); ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke <?php echo esc_attr( $n[0] ); ?> (tab baru)"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="<?php echo esc_attr( $n[2] ); ?>"/></svg></a></li>
     <?php endforeach; ?>
   </ul>
 </div>

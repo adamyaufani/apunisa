@@ -7,7 +7,7 @@ get_header();
 while ( have_posts() ) :
 	the_post();
 	get_template_part( 'template-parts/page-head' );
-	if ( has_post_thumbnail() ) :
+	if ( has_post_thumbnail() && ! post_password_required() ) :
 		?>
 <figure class="wrap article-photo"><?php the_post_thumbnail( '1536x1536', array( 'sizes' => '(max-width: 1000px) 100vw, 960px' ) ); ?></figure>
 		<?php

@@ -28,8 +28,8 @@ if ( ! $n ) : // Belum ada slide: tampilkan hero sederhana supaya beranda tetap 
           <?php apu_button( apu_meta( 'tombol_1' ), apu_meta( 'url_1' ) ); ?>
           <?php apu_button( apu_meta( 'tombol_2' ), apu_meta( 'url_2' ), 'btn-ghost' ); ?>
         </div>
-        <?php if ( apu_meta( 'akreditasi' ) && apu( 'akre_judul' ) ) : ?>
-        <div class="accr"><?php echo file_get_contents( get_template_directory() . '/assets/img/akreditasi.svg' ); // phpcs:ignore ?><div><b><?php echo esc_html( apu( 'akre_judul' ) ); ?></b><?php echo esc_html( apu( 'akre_ket' ) ); ?></div></div>
+        <?php $apu_accr = get_template_directory() . '/assets/img/akreditasi.svg'; if ( apu_meta( 'akreditasi' ) && apu( 'akre_judul' ) ) : ?>
+        <div class="accr"><?php if ( is_file( $apu_accr ) ) { echo file_get_contents( $apu_accr ); } // phpcs:ignore ?><div><b><?php echo esc_html( apu( 'akre_judul' ) ); ?></b><?php echo esc_html( apu( 'akre_ket' ) ); ?></div></div>
         <?php endif; ?>
       </div>
     </article>
